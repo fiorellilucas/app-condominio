@@ -4,7 +4,7 @@ import { Carregando } from "@/components/Carregando";
 import { MenuFlutuante } from "@/components/MenuFlutuante";
 import { isoEmBrasilia } from "@/lib/datas";
 import { obterSessao } from "@/lib/sessao";
-import { CalendarioReserva } from "./CalendarioReserva";
+import { CalendarioReserva, type ReservaDia } from "./CalendarioReserva";
 
 export default function Reservas() {
   return (
@@ -28,10 +28,26 @@ export default function Reservas() {
 async function Calendario() {
   const { supabase, user } = await obterSessao();
   const hoje = isoEmBrasilia();
-  const { data } = await supabase.from("reservas").select("data, morador_id").gte("data", hoje);
+  const reservas: Record<string, ReservaDia> = {};
 
-  const reservas: Record<string, "minha" | "outro"> = {};
-  for (const r of data ?? []) reservas[r.data as string] = r.morador_id === user.id ? "minha" : "outro";
+  // Com nome e unidade (migração 0005); se a função ainda não existir, cai no básico.
+  const { data: comNomes, error } = await supabase.rpc("reservas_do_salao", { desde: hoje });
+  if (!error && comNomes) {
+    for (const r of comNomes as {
+      data: string;
+      minha: boolean;
+      primeiro_nome: string | null;
+      bloco: string | null;
+      apartamento: string | null;
+    }[]) {
+      const unidade = r.bloco && r.apartamento ? `${r.bloco}/${r.apartamento}` : null;
+      const quem = [r.primeiro_nome, unidade && `apto ${unidade}`].filter(Boolean).join(", ") || null;
+      reservas[r.data] = { minha: r.minha, quem };
+    }
+  } else {
+    const { data } = await supabase.from("reservas").select("data, morador_id").gte("data", hoje);
+    for (const r of data ?? []) reservas[r.data as string] = { minha: r.morador_id === user.id, quem: null };
+  }
 
   return <CalendarioReserva hoje={hoje} reservas={reservas} />;
 }

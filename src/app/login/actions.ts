@@ -21,7 +21,10 @@ export async function entrar(_: EstadoForm, form: FormData): Promise<EstadoForm>
     email: String(form.get("email") ?? "").trim(),
     password: String(form.get("senha") ?? ""),
   });
-  if (error) return { erro: traduzir(error.message) };
+  if (error) {
+    console.error("[entrar]", JSON.stringify({ code: error.code, status: error.status, message: error.message }));
+    return { erro: traduzir(error.message) };
+  }
   redirect("/");
 }
 
@@ -36,7 +39,10 @@ export async function cadastrar(_: EstadoForm, form: FormData): Promise<EstadoFo
       emailRedirectTo: `${origem}/auth/callback`,
     },
   });
-  if (error) return { erro: traduzir(error.message) };
+  if (error) {
+    console.error("[cadastrar]", JSON.stringify({ code: error.code, status: error.status, message: error.message }));
+    return { erro: traduzir(error.message) };
+  }
   if (data.session) redirect("/");
   return { ok: "Quase lá! Enviamos um link de confirmação para o seu e-mail." };
 }

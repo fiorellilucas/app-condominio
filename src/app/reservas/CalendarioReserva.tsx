@@ -6,12 +6,15 @@ import { cancelar, reservar, type Resultado } from "./actions";
 
 type Estado = "livre" | "ocupado" | "minha" | "passado";
 
+/** Reserva de um dia: se é minha e, quando o banco informa, quem reservou. */
+export type ReservaDia = { minha: boolean; quem: string | null };
+
 export function CalendarioReserva({
   hoje,
   reservas,
 }: {
   hoje: string;
-  reservas: Record<string, "minha" | "outro">;
+  reservas: Record<string, ReservaDia>;
 }) {
   const h = parseData(hoje);
   const [mes, setMes] = useState({ ano: h.getFullYear(), mes: h.getMonth() });
@@ -27,9 +30,8 @@ export function CalendarioReserva({
   function estadoDe(iso: string): Estado {
     if (iso < hoje) return "passado";
     const r = reservas[iso];
-    if (r === "minha") return "minha";
-    if (r === "outro") return "ocupado";
-    return "livre";
+    if (!r) return "livre";
+    return r.minha ? "minha" : "ocupado";
   }
 
   function mudarMes(delta: number) {
@@ -97,7 +99,9 @@ export function CalendarioReserva({
             const estado = estadoDe(iso);
             const sel = selecionado === iso;
             const estilo = sel
-              ? "bg-accent text-background"
+              ? estado === "ocupado"
+                ? "bg-[#1c1e24] text-muted-2 line-through ring-2 ring-accent ring-inset"
+                : "bg-accent text-background"
               : estado === "minha"
                 ? "ring-2 ring-mint ring-inset"
                 : estado === "ocupado"
@@ -109,7 +113,7 @@ export function CalendarioReserva({
               <button
                 key={iso}
                 onClick={() => escolher(iso)}
-                disabled={estado === "ocupado" || estado === "passado"}
+                disabled={estado === "passado"}
                 aria-pressed={sel}
                 aria-label={`${dia} de ${MESES[mes.mes]}${
                   estado === "ocupado" ? ", ocupado" : estado === "minha" ? ", sua reserva" : ""
@@ -131,16 +135,28 @@ export function CalendarioReserva({
 
       <div className="flex flex-col gap-1 rounded-[20px] border border-border bg-surface p-4">
         <span className="text-xs text-muted">
-          {estadoSel === "minha" ? "Sua reserva" : "Data selecionada"}
+          {estadoSel === "minha" ? "Sua reserva" : estadoSel === "ocupado" ? "Dia reservado" : "Data selecionada"}
         </span>
         <span className="font-display text-xl font-semibold">
           {dataSel
             ? `${dataSel.getDate()} de ${MESES[dataSel.getMonth()]} · ${DIAS[dataSel.getDay()]}`
             : "Escolha um dia livre"}
         </span>
-        <span className="text-sm text-muted-2">
-          Dia inteiro · reserva gratuita, cancele até 2 dias antes
-        </span>
+        {estadoSel === "ocupado" ? (
+          <span className="flex items-center gap-2 pt-1 text-sm text-muted-2">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+              <circle cx="12" cy="8" r="4" />
+              <path d="M4 21c1-4 4-6 8-6s7 2 8 6" />
+            </svg>
+            {selecionado && reservas[selecionado]?.quem
+              ? `Reservado por ${reservas[selecionado].quem}`
+              : "Reservado por outro morador"}
+          </span>
+        ) : (
+          <span className="text-sm text-muted-2">
+            Dia inteiro · reserva gratuita, cancele até 2 dias antes
+          </span>
+        )}
       </div>
 
       {resultado && (
@@ -187,7 +203,7 @@ export function CalendarioReserva({
           disabled={!selecionado || estadoSel !== "livre" || !concordo || enviando}
           className="h-14 rounded-2xl bg-accent font-bold text-background transition-colors hover:bg-accent-hover disabled:opacity-40"
         >
-          {enviando ? "Reservando…" : "Reservar este dia"}
+          {enviando ? "Reservando…" : estadoSel === "ocupado" ? "Dia já reservado" : "Reservar este dia"}
         </button>
         </>
       )}
