@@ -5,6 +5,8 @@ export const MESES = [
   "julho", "agosto", "setembro", "outubro", "novembro", "dezembro",
 ];
 
+export const FUSO = "America/Sao_Paulo";
+
 /** "YYYY-MM-DD" -> Date local (sem fuso). */
 export function parseData(iso: string) {
   const [a, m, d] = iso.split("-").map(Number);
@@ -17,4 +19,35 @@ export function isoData(a: number, m: number, d: number) {
 
 export function capitalizar(s: string) {
   return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+/** Data (YYYY-MM-DD) de um instante, no horário de Brasília. */
+export function isoEmBrasilia(instante: Date | string = new Date()) {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: FUSO }).format(new Date(instante));
+}
+
+/** Hora "19h30" / "8h" de um instante, no horário de Brasília. */
+export function horaEmBrasilia(instante: Date | string) {
+  const p = new Intl.DateTimeFormat("pt-BR", {
+    timeZone: FUSO,
+    hour: "numeric",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(new Date(instante));
+  const h = p.find((x) => x.type === "hour")?.value ?? "";
+  const m = p.find((x) => x.type === "minute")?.value ?? "00";
+  return m === "00" ? `${Number(h)}h` : `${Number(h)}h${m}`;
+}
+
+/** Hora cheia (0–23) agora em Brasília. */
+export function horaAgoraBrasilia() {
+  return Number(
+    new Intl.DateTimeFormat("en-US", { timeZone: FUSO, hour: "numeric", hourCycle: "h23" }).format(new Date()),
+  );
+}
+
+/** "24 nov" */
+export function diaMesCurto(iso: string) {
+  const d = parseData(iso);
+  return `${d.getDate()} ${MESES[d.getMonth()].slice(0, 3)}`;
 }

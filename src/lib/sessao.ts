@@ -1,0 +1,46 @@
+import "server-only";
+import { redirect } from "next/navigation";
+import { cache } from "react";
+import { criarClienteServidor } from "@/lib/supabase/server";
+
+export type Perfil = {
+  nome: string;
+  bloco: string | null;
+  apartamento: string | null;
+  celular: string | null;
+  papel: "morador" | "sindico";
+};
+
+/** Usuário logado + perfil. Redireciona para /login se não houver sessão. */
+export const obterSessao = cache(async () => {
+  const supabase = await criarClienteServidor();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+
+  const { data } = await supabase
+    .from("perfis")
+    .select("nome, bloco, apartamento, celular, papel")
+    .eq("id", user.id)
+    .single();
+
+  const perfil: Perfil = data ?? {
+    nome: "",
+    bloco: null,
+    apartamento: null,
+    celular: null,
+    papel: "morador",
+  };
+  return { supabase, user, perfil };
+});
+
+export function unidade(p: Perfil) {
+  return p.bloco && p.apartamento
+    ? `Bloco ${p.bloco} · Apto ${p.apartamento}`
+    : "Unidade a confirmar pelo síndico";
+}
+
+export function primeiroNome(p: Perfil) {
+  return p.nome.trim().split(/\s+/)[0] || "morador";
+}

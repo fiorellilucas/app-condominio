@@ -1,40 +1,17 @@
 "use client";
 
-import Link from "next/link";
-import { useState } from "react";
+import { useActionState, useState } from "react";
+import { criarReclamacao, type EstadoReclamacao } from "../actions";
 
 const campo =
   "w-full rounded-2xl border border-border bg-surface px-4 text-base text-foreground placeholder:text-muted focus:border-accent focus:outline-none";
 
 export function FormReclamacao() {
   const [tipo, setTipo] = useState<"reclamacao" | "sugestao">("reclamacao");
-  const [enviado, setEnviado] = useState(false);
-
-  if (enviado) {
-    return (
-      <div className="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-5">
-        <span className="font-display text-xl font-semibold">Enviado!</span>
-        <p className="text-sm text-muted-2">
-          (Exemplo: ainda não salva de verdade, isso vem com o Supabase.)
-        </p>
-        <Link
-          href="/reclamacoes"
-          className="flex h-12 items-center justify-center rounded-2xl bg-accent font-bold text-background"
-        >
-          Ver minhas mensagens
-        </Link>
-      </div>
-    );
-  }
+  const [estado, acao, enviando] = useActionState<EstadoReclamacao, FormData>(criarReclamacao, undefined);
 
   return (
-    <form
-      className="flex flex-col gap-5"
-      onSubmit={(e) => {
-        e.preventDefault();
-        setEnviado(true);
-      }}
-    >
+    <form action={acao} className="flex flex-col gap-5">
       <fieldset className="flex flex-col gap-2">
         <legend className="pb-2 text-sm font-semibold">Tipo</legend>
         <div className="grid grid-cols-2 gap-2">
@@ -66,24 +43,33 @@ export function FormReclamacao() {
 
       <label className="flex flex-col gap-2 text-sm font-semibold">
         Assunto
-        <input required maxLength={120} placeholder="Resumo em uma linha" className={`${campo} h-13`} />
+        <input name="assunto" required maxLength={120} placeholder="Resumo em uma linha" className={`${campo} h-13`} />
       </label>
 
       <label className="flex flex-col gap-2 text-sm font-semibold">
         Detalhes
         <textarea
+          name="corpo"
           required
           rows={6}
+          maxLength={4000}
           placeholder={tipo === "sugestao" ? "Conte sua ideia" : "O que aconteceu, onde e quando"}
           className={`${campo} resize-none py-3`}
         />
       </label>
 
+      {estado?.erro && (
+        <p role="alert" className="text-sm font-semibold text-[#ff8a8a]">
+          {estado.erro}
+        </p>
+      )}
+
       <button
         type="submit"
-        className="h-14 rounded-2xl bg-accent font-bold text-background transition-colors hover:bg-accent-hover"
+        disabled={enviando}
+        className="h-14 rounded-2xl bg-accent font-bold text-background transition-colors hover:bg-accent-hover disabled:opacity-50"
       >
-        Enviar
+        {enviando ? "Enviando…" : "Enviar"}
       </button>
     </form>
   );

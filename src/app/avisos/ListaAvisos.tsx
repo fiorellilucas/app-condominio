@@ -1,8 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { MESES, parseData } from "@/lib/datas";
-import { HOJE, avisos, type Aviso } from "@/lib/mock";
+
+export type AvisoItem = {
+  id: number;
+  tipo: "aviso" | "reuniao";
+  titulo: string;
+  corpo: string;
+  quando: string;
+};
 
 const filtros = [
   { id: "todos", label: "Todos" },
@@ -12,14 +18,7 @@ const filtros = [
 
 type Filtro = (typeof filtros)[number]["id"];
 
-function quando(a: Aviso) {
-  if (a.evento) return a.evento;
-  if (a.publicadoEm === HOJE) return "Hoje";
-  const d = parseData(a.publicadoEm);
-  return `${d.getDate()} ${MESES[d.getMonth()].slice(0, 3)}`;
-}
-
-export function ListaAvisos() {
+export function ListaAvisos({ avisos }: { avisos: AvisoItem[] }) {
   const [filtro, setFiltro] = useState<Filtro>("todos");
   const lista = avisos.filter((a) => filtro === "todos" || a.tipo === filtro);
 
@@ -34,9 +33,7 @@ export function ListaAvisos() {
               onClick={() => setFiltro(f.id)}
               aria-pressed={ativo}
               className={`h-10 rounded-full px-4 text-sm font-semibold transition-colors ${
-                ativo
-                  ? "bg-accent text-background"
-                  : "border border-border text-muted-2 hover:text-foreground"
+                ativo ? "bg-accent text-background" : "border border-border text-muted-2 hover:text-foreground"
               }`}
             >
               {f.label}
@@ -45,28 +42,32 @@ export function ListaAvisos() {
         })}
       </div>
 
-      <ul className="flex flex-col gap-3">
-        {lista.map((a) => (
-          <li key={a.id}>
-            <article className="flex flex-col gap-2 rounded-2xl border border-border bg-surface p-4">
-              <div className="flex items-center justify-between gap-2">
-                <span
-                  className={`rounded-md px-2 py-1 text-[11px] font-bold tracking-wide uppercase ${
-                    a.tipo === "reuniao"
-                      ? "bg-mint-soft text-mint-text"
-                      : "bg-accent-soft text-[#b4b5ff]"
-                  }`}
-                >
-                  {a.tipo === "reuniao" ? "Reunião" : "Aviso"}
-                </span>
-                <span className="text-xs text-muted">{quando(a)}</span>
-              </div>
-              <h2 className="font-semibold">{a.titulo}</h2>
-              <p className="text-sm leading-relaxed text-muted-2">{a.corpo}</p>
-            </article>
-          </li>
-        ))}
-      </ul>
+      {lista.length === 0 ? (
+        <p className="rounded-2xl border border-border bg-surface p-5 text-sm text-muted">
+          {avisos.length === 0 ? "Nenhum aviso publicado ainda." : "Nada nesse filtro."}
+        </p>
+      ) : (
+        <ul className="flex flex-col gap-3">
+          {lista.map((a) => (
+            <li key={a.id}>
+              <article className="flex flex-col gap-2 rounded-2xl border border-border bg-surface p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <span
+                    className={`rounded-md px-2 py-1 text-[11px] font-bold tracking-wide uppercase ${
+                      a.tipo === "reuniao" ? "bg-mint-soft text-mint-text" : "bg-accent-soft text-[#b4b5ff]"
+                    }`}
+                  >
+                    {a.tipo === "reuniao" ? "Reunião" : "Aviso"}
+                  </span>
+                  <span className="text-xs text-muted">{a.quando}</span>
+                </div>
+                <h2 className="font-semibold">{a.titulo}</h2>
+                {a.corpo && <p className="text-sm leading-relaxed whitespace-pre-line text-muted-2">{a.corpo}</p>}
+              </article>
+            </li>
+          ))}
+        </ul>
+      )}
     </>
   );
 }

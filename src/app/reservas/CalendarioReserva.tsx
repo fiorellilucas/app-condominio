@@ -1,23 +1,30 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { DIAS, MESES, capitalizar, isoData, parseData } from "@/lib/datas";
-import { HOJE, reservas } from "@/lib/mock";
+import { cancelar, reservar, type Resultado } from "./actions";
 
 type Estado = "livre" | "ocupado" | "minha" | "passado";
 
-export function CalendarioReserva() {
-  const hoje = parseData(HOJE);
-  const [mes, setMes] = useState({ ano: hoje.getFullYear(), mes: hoje.getMonth() });
+export function CalendarioReserva({
+  hoje,
+  reservas,
+}: {
+  hoje: string;
+  reservas: Record<string, "minha" | "outro">;
+}) {
+  const h = parseData(hoje);
+  const [mes, setMes] = useState({ ano: h.getFullYear(), mes: h.getMonth() });
   const [selecionado, setSelecionado] = useState<string | null>(null);
+  const [resultado, setResultado] = useState<Resultado | null>(null);
+  const [enviando, iniciar] = useTransition();
 
   const primeiroDia = new Date(mes.ano, mes.mes, 1).getDay();
   const diasNoMes = new Date(mes.ano, mes.mes + 1, 0).getDate();
-  const noMesAtual = mes.ano === hoje.getFullYear() && mes.mes === hoje.getMonth();
+  const noMesAtual = mes.ano === h.getFullYear() && mes.mes === h.getMonth();
 
-  function estadoDe(dia: number): Estado {
-    const iso = isoData(mes.ano, mes.mes, dia);
-    if (iso < HOJE) return "passado";
+  function estadoDe(iso: string): Estado {
+    if (iso < hoje) return "passado";
     const r = reservas[iso];
     if (r === "minha") return "minha";
     if (r === "outro") return "ocupado";
@@ -28,9 +35,25 @@ export function CalendarioReserva() {
     const d = new Date(mes.ano, mes.mes + delta, 1);
     setMes({ ano: d.getFullYear(), mes: d.getMonth() });
     setSelecionado(null);
+    setResultado(null);
   }
 
+  function escolher(iso: string) {
+    setSelecionado(iso);
+    setResultado(null);
+  }
+
+  const estadoSel = selecionado ? estadoDe(selecionado) : null;
   const dataSel = selecionado ? parseData(selecionado) : null;
+
+  function confirmar() {
+    if (!selecionado) return;
+    const dia = selecionado;
+    iniciar(async () => {
+      const r = estadoSel === "minha" ? await cancelar(dia) : await reservar(dia);
+      setResultado(r);
+    });
+  }
 
   return (
     <>
@@ -69,7 +92,7 @@ export function CalendarioReserva() {
           {Array.from({ length: diasNoMes }, (_, i) => {
             const dia = i + 1;
             const iso = isoData(mes.ano, mes.mes, dia);
-            const estado = estadoDe(dia);
+            const estado = estadoDe(iso);
             const sel = selecionado === iso;
             const estilo = sel
               ? "bg-accent text-background"
@@ -83,8 +106,8 @@ export function CalendarioReserva() {
             return (
               <button
                 key={iso}
-                onClick={() => setSelecionado(iso)}
-                disabled={estado !== "livre"}
+                onClick={() => escolher(iso)}
+                disabled={estado === "ocupado" || estado === "passado"}
                 aria-pressed={sel}
                 aria-label={`${dia} de ${MESES[mes.mes]}${
                   estado === "ocupado" ? ", ocupado" : estado === "minha" ? ", sua reserva" : ""
@@ -105,24 +128,47 @@ export function CalendarioReserva() {
       </div>
 
       <div className="flex flex-col gap-1 rounded-[20px] border border-border bg-surface p-4">
-        <span className="text-xs text-muted">Data selecionada</span>
+        <span className="text-xs text-muted">
+          {estadoSel === "minha" ? "Sua reserva" : "Data selecionada"}
+        </span>
         <span className="font-display text-xl font-semibold">
           {dataSel
             ? `${dataSel.getDate()} de ${MESES[dataSel.getMonth()]} · ${DIAS[dataSel.getDay()]}`
             : "Escolha um dia livre"}
         </span>
         <span className="text-sm text-muted-2">
-          Dia inteiro · reserva gratuita, cancele até 48h antes
+          Dia inteiro · reserva gratuita, cancele até 2 dias antes
         </span>
       </div>
 
-      <button
-        disabled={!selecionado}
-        onClick={() => alert("Em breve: reserva de verdade com o Supabase")}
-        className="h-14 rounded-2xl bg-accent font-bold text-background transition-colors hover:bg-accent-hover disabled:opacity-40"
-      >
-        Reservar este dia
-      </button>
+      {resultado && (
+        <p
+          role="status"
+          className={`rounded-2xl px-4 py-3 text-sm font-semibold ${
+            resultado.ok ? "bg-mint-soft text-mint-text" : "bg-[#3a1717] text-[#ff8a8a]"
+          }`}
+        >
+          {resultado.msg}
+        </p>
+      )}
+
+      {estadoSel === "minha" ? (
+        <button
+          onClick={confirmar}
+          disabled={enviando}
+          className="h-14 rounded-2xl border border-border font-bold text-[#ff8a8a] transition-colors hover:bg-surface disabled:opacity-40"
+        >
+          {enviando ? "Cancelando…" : "Cancelar minha reserva"}
+        </button>
+      ) : (
+        <button
+          onClick={confirmar}
+          disabled={!selecionado || estadoSel !== "livre" || enviando}
+          className="h-14 rounded-2xl bg-accent font-bold text-background transition-colors hover:bg-accent-hover disabled:opacity-40"
+        >
+          {enviando ? "Reservando…" : "Reservar este dia"}
+        </button>
+      )}
     </>
   );
 }
