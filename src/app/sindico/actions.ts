@@ -64,13 +64,10 @@ export async function responderReclamacao(_: Estado, f: FormData): Promise<Estad
 
 // ---------- Moradores ----------
 export async function salvarMorador(_: Estado, f: FormData): Promise<Estado> {
-  const { supabase, user } = await obterSindico();
+  const { supabase } = await obterSindico();
   const alvo = String(f.get("id"));
-  const papel = f.get("papel") === "sindico" ? "sindico" : "morador";
-  if (alvo === user.id && papel !== "sindico") {
-    return { erro: "Você não pode tirar seu próprio acesso de síndico." };
-  }
 
+  // Papel/cargo ficam com o admin (o banco também bloqueia)
   const { error } = await supabase
     .from("perfis")
     .update({
@@ -78,7 +75,6 @@ export async function salvarMorador(_: Estado, f: FormData): Promise<Estado> {
       bloco: texto(f, "bloco", 20) || null,
       apartamento: texto(f, "apartamento", 20) || null,
       celular: texto(f, "celular", 30) || null,
-      papel,
     })
     .eq("id", alvo);
   if (error) {

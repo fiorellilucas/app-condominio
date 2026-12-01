@@ -8,7 +8,7 @@ export default function MoradoresSindico() {
   return (
     <>
       <p className="text-sm text-muted">
-        Moradores se cadastram pelo app. Aqui você confirma bloco e apartamento e define quem é síndico.
+        Moradores se cadastram pelo app. Aqui você confirma bloco e apartamento. Quem é síndico é definido pela administração.
       </p>
       <Suspense fallback={<Carregando />}>
         <Lista />
@@ -21,7 +21,7 @@ async function Lista() {
   const { supabase, user } = await obterSindico();
   const { data } = await supabase
     .from("perfis")
-    .select("id, nome, bloco, apartamento, celular, papel, criado_em")
+    .select("id, nome, bloco, apartamento, celular, papel, cargo, criado_em")
     .order("criado_em", { ascending: false });
 
   if (!data?.length) return <Vazio>Nenhum morador cadastrado.</Vazio>;

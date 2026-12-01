@@ -10,6 +10,8 @@ export type Perfil = {
   apartamento: string | null;
   celular: string | null;
   papel: "morador" | "sindico";
+  cargo: string | null;
+  admin: boolean;
 };
 
 /** Usuário logado + perfil. Redireciona para /login se não houver sessão. */
@@ -24,7 +26,7 @@ export const obterSessao = cache(async () => {
 
   const { data } = await supabase
     .from("perfis")
-    .select("nome, bloco, apartamento, celular, papel")
+    .select("nome, bloco, apartamento, celular, papel, cargo, admin")
     .eq("id", user.id)
     .single();
 
@@ -34,9 +36,23 @@ export const obterSessao = cache(async () => {
     apartamento: null,
     celular: null,
     papel: "morador",
+    cargo: null,
+    admin: false,
   };
   return { supabase, user, perfil };
 });
+
+/** Só deixa passar admin (escritório / manutenção do app). */
+export async function obterAdmin() {
+  const sessao = await obterSessao();
+  if (!sessao.perfil.admin) redirect("/");
+  return sessao;
+}
+
+/** "Síndico", "Subsíndico"... ou null se não for síndico. */
+export function rotuloCargo(p: { papel: string; cargo: string | null }) {
+  return p.papel === "sindico" ? p.cargo?.trim() || "Síndico" : null;
+}
 
 /** Igual a obterSessao, mas só deixa passar o síndico (os outros voltam ao Início). */
 export async function obterSindico() {

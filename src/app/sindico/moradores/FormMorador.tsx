@@ -11,6 +11,7 @@ type Morador = {
   apartamento: string | null;
   celular: string | null;
   papel: string;
+  cargo: string | null;
 };
 
 export function FormMorador({ morador: m, euMesmo }: { morador: Morador; euMesmo: boolean }) {
@@ -27,6 +28,11 @@ export function FormMorador({ morador: m, euMesmo }: { morador: Morador; euMesmo
             {m.nome || "Sem nome"}
             {euMesmo && <span className="ml-2 text-xs text-muted">(você)</span>}
           </span>
+          {m.papel === "sindico" && (
+            <span className="rounded-md bg-mint-soft px-2 py-0.5 text-[11px] font-bold text-mint-text uppercase">
+              {m.cargo?.trim() || "Síndico"}
+            </span>
+          )}
           {semUnidade && (
             <span className="rounded-md bg-accent-soft px-2 py-0.5 text-[11px] font-bold text-[#b4b5ff] uppercase">
               Sem unidade
@@ -45,17 +51,10 @@ export function FormMorador({ morador: m, euMesmo }: { morador: Morador; euMesmo
             <input name="apartamento" defaultValue={m.apartamento ?? ""} placeholder="Ex.: 21" className={c} />
           </Campo>
         </div>
-        <Campo rotulo="Celular">
-          <input name="celular" type="tel" defaultValue={m.celular ?? ""} className={c} />
-        </Campo>
         <div className="flex items-end gap-2">
-          <Campo rotulo="Papel" className="flex-1">
-            <select name="papel" defaultValue={m.papel} disabled={euMesmo} className={c}>
-              <option value="morador">Morador</option>
-              <option value="sindico">Síndico</option>
-            </select>
+          <Campo rotulo="Celular" className="flex-1">
+            <input name="celular" type="tel" defaultValue={m.celular ?? ""} className={c} />
           </Campo>
-          {euMesmo && <input type="hidden" name="papel" value="sindico" />}
           <button
             type="submit"
             disabled={enviando}

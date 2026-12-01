@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Carregando } from "@/components/Carregando";
 import { MenuFlutuante } from "@/components/MenuFlutuante";
-import { obterSessao, unidade } from "@/lib/sessao";
+import { obterSessao, rotuloCargo, unidade } from "@/lib/sessao";
 import { sair } from "../login/actions";
 
 export default function Perfil() {
@@ -45,10 +45,19 @@ async function Conteudo() {
         <div className="flex min-w-0 flex-col">
           <h1 className="truncate font-display text-[26px] font-bold">{nome}</h1>
           <span className="text-sm text-muted">{unidade(perfil)}</span>
-          {perfil.papel === "sindico" && (
-            <span className="mt-1 self-start rounded-md bg-mint-soft px-2 py-0.5 text-[11px] font-bold tracking-wide text-mint-text uppercase">
-              Síndico
-            </span>
+          {(rotuloCargo(perfil) || perfil.admin) && (
+            <div className="mt-1 flex gap-1.5">
+              {rotuloCargo(perfil) && (
+                <span className="rounded-md bg-mint-soft px-2 py-0.5 text-[11px] font-bold tracking-wide text-mint-text uppercase">
+                  {rotuloCargo(perfil)}
+                </span>
+              )}
+              {perfil.admin && (
+                <span className="rounded-md bg-accent-soft px-2 py-0.5 text-[11px] font-bold tracking-wide text-[#b4b5ff] uppercase">
+                  Admin
+                </span>
+              )}
+            </div>
           )}
         </div>
       </header>
@@ -64,6 +73,7 @@ async function Conteudo() {
         />
         <ItemLink href="/reservas" titulo="Minhas reservas" />
         {perfil.papel === "sindico" && <ItemLink href="/sindico" titulo="Painel do síndico" />}
+        {perfil.admin && <ItemLink href="/admin" titulo="Administração" />}
       </nav>
 
       <section aria-labelledby="dados" className="flex flex-col gap-2">
