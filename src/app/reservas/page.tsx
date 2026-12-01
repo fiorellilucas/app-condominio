@@ -40,13 +40,24 @@ async function Calendario() {
       bloco: string | null;
       apartamento: string | null;
     }[]) {
-      const unidade = r.bloco && r.apartamento ? `${r.bloco}/${r.apartamento}` : null;
-      const quem = [r.primeiro_nome, unidade && `apto ${unidade}`].filter(Boolean).join(", ") || null;
-      reservas[r.data] = { minha: r.minha, quem };
+      const unidade =
+        r.bloco && r.apartamento
+          ? `Bloco ${r.bloco}, apto ${r.apartamento}`
+          : r.apartamento
+            ? `Apto ${r.apartamento}`
+            : r.bloco
+              ? `Bloco ${r.bloco}`
+              : null;
+      reservas[r.data] = { minha: r.minha, nome: r.primeiro_nome, unidade, comDetalhes: true };
     }
   } else {
     const { data } = await supabase.from("reservas").select("data, morador_id").gte("data", hoje);
-    for (const r of data ?? []) reservas[r.data as string] = { minha: r.morador_id === user.id, quem: null };
+    for (const r of data ?? []) reservas[r.data as string] = {
+        minha: r.morador_id === user.id,
+        nome: null,
+        unidade: null,
+        comDetalhes: false,
+      };
   }
 
   return <CalendarioReserva hoje={hoje} reservas={reservas} />;

@@ -7,7 +7,13 @@ import { cancelar, reservar, type Resultado } from "./actions";
 type Estado = "livre" | "ocupado" | "minha" | "passado";
 
 /** Reserva de um dia: se é minha e, quando o banco informa, quem reservou. */
-export type ReservaDia = { minha: boolean; quem: string | null };
+export type ReservaDia = {
+  minha: boolean;
+  /** null quando o banco não informa (migração 0005 não aplicada) */
+  nome: string | null;
+  unidade: string | null;
+  comDetalhes: boolean;
+};
 
 export function CalendarioReserva({
   hoje,
@@ -100,12 +106,12 @@ export function CalendarioReserva({
             const sel = selecionado === iso;
             const estilo = sel
               ? estado === "ocupado"
-                ? "bg-[#1c1e24] text-muted-2 line-through ring-2 ring-accent ring-inset"
+                ? "bg-[#4a1c1c] text-[#ffb3b3] line-through ring-2 ring-accent ring-inset"
                 : "bg-accent text-background"
               : estado === "minha"
                 ? "ring-2 ring-mint ring-inset"
                 : estado === "ocupado"
-                  ? "bg-[#1c1e24] text-[#5c626d] line-through"
+                  ? "bg-[#3a1717] text-[#ff8a8a] line-through"
                   : estado === "passado"
                     ? "text-[#5c626d]"
                     : "hover:bg-surface-2";
@@ -127,7 +133,7 @@ export function CalendarioReserva({
         </div>
 
         <div className="flex flex-wrap gap-4 pt-1 text-xs text-muted">
-          <Legenda className="bg-[#2a2d35]">Ocupado</Legenda>
+          <Legenda className="bg-[#ff8a8a]">Reservado</Legenda>
           <Legenda className="border-2 border-mint">Sua reserva</Legenda>
           <Legenda className="bg-accent">Selecionado</Legenda>
         </div>
@@ -148,9 +154,7 @@ export function CalendarioReserva({
               <circle cx="12" cy="8" r="4" />
               <path d="M4 21c1-4 4-6 8-6s7 2 8 6" />
             </svg>
-            {selecionado && reservas[selecionado]?.quem
-              ? `Reservado por ${reservas[selecionado].quem}`
-              : "Reservado por outro morador"}
+            {quemReservou(selecionado ? reservas[selecionado] : undefined)}
           </span>
         ) : (
           <span className="text-sm text-muted-2">
@@ -209,6 +213,12 @@ export function CalendarioReserva({
       )}
     </>
   );
+}
+
+function quemReservou(r: ReservaDia | undefined) {
+  if (!r?.comDetalhes) return "Reservado por outro morador";
+  const nome = r.nome ?? "Morador";
+  return `Reservado por ${nome} · ${r.unidade ?? "unidade não informada"}`;
 }
 
 function Seta({ d }: { d: string }) {
