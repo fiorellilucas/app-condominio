@@ -7,8 +7,11 @@ export type Resultado = { ok: true; msg: string } | { ok: false; msg: string };
 
 const DATA_VALIDA = /^\d{4}-\d{2}-\d{2}$/;
 
-export async function reservar(data: string): Promise<Resultado> {
+export async function reservar(data: string, concordaLimpeza: boolean): Promise<Resultado> {
   if (!DATA_VALIDA.test(data)) return { ok: false, msg: "Data inválida." };
+  if (concordaLimpeza !== true) {
+    return { ok: false, msg: "Para reservar, é preciso concordar em deixar o salão limpo e organizado." };
+  }
   const { supabase, user } = await obterSessao();
 
   const { error } = await supabase.from("reservas").insert({ data, morador_id: user.id });

@@ -17,6 +17,7 @@ export function CalendarioReserva({
   const [mes, setMes] = useState({ ano: h.getFullYear(), mes: h.getMonth() });
   const [selecionado, setSelecionado] = useState<string | null>(null);
   const [resultado, setResultado] = useState<Resultado | null>(null);
+  const [concordo, setConcordo] = useState(false);
   const [enviando, iniciar] = useTransition();
 
   const primeiroDia = new Date(mes.ano, mes.mes, 1).getDay();
@@ -50,8 +51,9 @@ export function CalendarioReserva({
     if (!selecionado) return;
     const dia = selecionado;
     iniciar(async () => {
-      const r = estadoSel === "minha" ? await cancelar(dia) : await reservar(dia);
+      const r = estadoSel === "minha" ? await cancelar(dia) : await reservar(dia, concordo);
       setResultado(r);
+      if (r.ok) setConcordo(false);
     });
   }
 
@@ -161,13 +163,33 @@ export function CalendarioReserva({
           {enviando ? "Cancelando…" : "Cancelar minha reserva"}
         </button>
       ) : (
+        <>
+        {estadoSel === "livre" && (
+          <div className="flex flex-col gap-3 rounded-[20px] border border-[#5a4a1a] bg-[#2a220c] p-4">
+            <p className="text-sm leading-relaxed text-[#f5dfa8]">
+              <strong className="font-semibold text-[#f5c46b]">Combinado do salão:</strong> devolva o salão
+              limpo e organizado no fim do dia: lixo retirado, louça lavada, móveis no lugar e luzes
+              apagadas.
+            </p>
+            <label className="flex cursor-pointer items-start gap-3 text-sm font-semibold">
+              <input
+                type="checkbox"
+                checked={concordo}
+                onChange={(e) => setConcordo(e.target.checked)}
+                className="mt-0.5 size-5 shrink-0 accent-[#8b8cff]"
+              />
+              Concordo em deixar o salão limpo e organizado
+            </label>
+          </div>
+        )}
         <button
           onClick={confirmar}
-          disabled={!selecionado || estadoSel !== "livre" || enviando}
+          disabled={!selecionado || estadoSel !== "livre" || !concordo || enviando}
           className="h-14 rounded-2xl bg-accent font-bold text-background transition-colors hover:bg-accent-hover disabled:opacity-40"
         >
           {enviando ? "Reservando…" : "Reservar este dia"}
         </button>
+        </>
       )}
     </>
   );
