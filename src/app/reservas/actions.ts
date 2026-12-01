@@ -13,7 +13,13 @@ export async function reservar(data: string): Promise<Resultado> {
 
   const { error } = await supabase.from("reservas").insert({ data, morador_id: user.id });
   if (error) {
+    console.error(
+      "[reservar]",
+      data,
+      JSON.stringify({ code: error.code, message: error.message, details: error.details, hint: error.hint }),
+    );
     if (error.code === "23505") return { ok: false, msg: "Esse dia acabou de ser reservado por outra pessoa." };
+    if (error.code === "23503") return { ok: false, msg: "Seu perfil ainda não foi criado. Fale com o síndico." };
     if (error.code === "42501") return { ok: false, msg: "Não é possível reservar essa data." };
     return { ok: false, msg: "Não deu para reservar. Tente de novo." };
   }
@@ -34,7 +40,14 @@ export async function cancelar(data: string): Promise<Resultado> {
     .eq("morador_id", user.id)
     .select("id");
 
-  if (error) return { ok: false, msg: "Não deu para cancelar. Tente de novo." };
+  if (error) {
+    console.error(
+      "[cancelar]",
+      data,
+      JSON.stringify({ code: error.code, message: error.message, details: error.details, hint: error.hint }),
+    );
+    return { ok: false, msg: "Não deu para cancelar. Tente de novo." };
+  }
   if (!apagadas?.length) {
     return { ok: false, msg: "Só dá para cancelar até 2 dias antes. Fale com o síndico." };
   }
