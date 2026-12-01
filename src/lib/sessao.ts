@@ -1,5 +1,6 @@
 import "server-only";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { cache } from "react";
 import { criarClienteServidor } from "@/lib/supabase/server";
 
@@ -13,6 +14,8 @@ export type Perfil = {
 
 /** Usuário logado + perfil. Redireciona para /login se não houver sessão. */
 export const obterSessao = cache(async () => {
+  // Tudo que depende da sessão é por request (nunca pré-renderizado)
+  await connection();
   const supabase = await criarClienteServidor();
   const {
     data: { user },
