@@ -63,6 +63,7 @@ async function Conteudo() {
           extra={count ? `${count} em aberto` : undefined}
         />
         <ItemLink href="/reservas" titulo="Minhas reservas" />
+        {perfil.papel === "sindico" && <ItemLink href="/sindico" titulo="Painel do síndico" />}
       </nav>
 
       <section aria-labelledby="dados" className="flex flex-col gap-2">

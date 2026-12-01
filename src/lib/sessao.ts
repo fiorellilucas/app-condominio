@@ -38,6 +38,13 @@ export const obterSessao = cache(async () => {
   return { supabase, user, perfil };
 });
 
+/** Igual a obterSessao, mas só deixa passar o síndico (os outros voltam ao Início). */
+export async function obterSindico() {
+  const sessao = await obterSessao();
+  if (sessao.perfil.papel !== "sindico") redirect("/");
+  return sessao;
+}
+
 export function unidade(p: Perfil) {
   return p.bloco && p.apartamento
     ? `Bloco ${p.bloco} · Apto ${p.apartamento}`
